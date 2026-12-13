@@ -1,0 +1,27 @@
+# shader type names
+
+shader_type spatial;
+shader_type canvas_item;
+shader_type particles;
+shader_type sky;
+shader_type fog;
+
+==>
+
+ShaderFile(ShaderTypeDecl(shader_type,ShaderTypeName,";"),ShaderTypeDecl(shader_type,ShaderTypeName,";"),ShaderTypeDecl(shader_type,ShaderTypeName,";"),ShaderTypeDecl(shader_type,ShaderTypeName,";"),ShaderTypeDecl(shader_type,ShaderTypeName,";"))
+
+# render modes
+
+render_mode blend_mix, cull_back, unshaded, depth_draw_opaque;
+
+==>
+
+ShaderFile(RenderModeDecl(render_mode,RenderModeName,",",RenderModeName,",",RenderModeName,",",RenderModeName,";"))
+
+# stencil mode
+
+stencil_mode read, write, compare_always, 1;
+
+==>
+
+ShaderFile(StencilModeDecl(stencil_mode,RenderModeName,",",RenderModeName,",",RenderModeName,",",Number,";"))

@@ -1,0 +1,81 @@
+# if else if else
+
+void fragment() {
+  float x = 0.5;
+  if (x > 0.75) {
+    ALBEDO = vec3(1.0);
+  } else if (x > 0.5) {
+    ALBEDO = vec3(0.5);
+  } else {
+    ALBEDO = vec3(0.0);
+  }
+}
+
+==>
+
+ShaderFile(FunctionDecl(void,FunctionName,"(",")",Block("{",LocalVariableDeclaration(float,VariableDeclarator(VariableName,"=",Number),";"),IfStatement(if,"(",BinaryExpression(Identifier,CompareOp,Number),")",Block("{",ExpressionStatement(AssignmentExpression(Identifier(BuiltinVariable),AssignOp,CallExpression(vec3,Arguments("(",Number,")"))),";"),"}"),else,IfStatement(if,"(",BinaryExpression(Identifier,CompareOp,Number),")",Block("{",ExpressionStatement(AssignmentExpression(Identifier(BuiltinVariable),AssignOp,CallExpression(vec3,Arguments("(",Number,")"))),";"),"}"),else,Block("{",ExpressionStatement(AssignmentExpression(Identifier(BuiltinVariable),AssignOp,CallExpression(vec3,Arguments("(",Number,")"))),";"),"}"))),"}")))
+
+# loops
+
+void fragment() {
+  float sum = 0.0;
+  for (int i = 0; i < 4; i++) {
+    sum += float(i);
+  }
+  for (;;) {
+    break;
+  }
+  int j = 0;
+  while (j < 3) {
+    j++;
+  }
+  do {
+    j--;
+  } while (j > 0);
+}
+
+==>
+
+ShaderFile(FunctionDecl(void,FunctionName,"(",")",Block("{",LocalVariableDeclaration(float,VariableDeclarator(VariableName,"=",Number),";"),ForStatement(for,"(",LocalVariableDeclaration(int,VariableDeclarator(VariableName,"=",Number),";"),BinaryExpression(Identifier,CompareOp,Number),";",UpdateExpression(Identifier,UpdateOp),")",Block("{",ExpressionStatement(AssignmentExpression(Identifier,AssignOp,CallExpression(float,Arguments("(",Identifier,")"))),";"),"}")),ForStatement(for,"(",";",";",")",Block("{",BreakStatement(break,";"),"}")),LocalVariableDeclaration(int,VariableDeclarator(VariableName,"=",Number),";"),WhileStatement(while,"(",BinaryExpression(Identifier,CompareOp,Number),")",Block("{",ExpressionStatement(UpdateExpression(Identifier,UpdateOp),";"),"}")),DoStatement(do,Block("{",ExpressionStatement(UpdateExpression(Identifier,UpdateOp),";"),"}"),while,"(",BinaryExpression(Identifier,CompareOp,Number),")",";"),"}")))
+
+# switch case default
+
+void fragment() {
+  int mode = 1;
+  switch (mode) {
+    case 0:
+      ALBEDO = vec3(1.0);
+      break;
+    case 1:
+    case 2:
+      ALBEDO = vec3(0.5);
+      break;
+    default:
+      ALBEDO = vec3(0.0);
+  }
+}
+
+==>
+
+ShaderFile(FunctionDecl(void,FunctionName,"(",")",Block("{",LocalVariableDeclaration(int,VariableDeclarator(VariableName,"=",Number),";"),SwitchStatement(switch,"(",Identifier,")","{",CaseClause(case,Number,":",ExpressionStatement(AssignmentExpression(Identifier(BuiltinVariable),AssignOp,CallExpression(vec3,Arguments("(",Number,")"))),";"),BreakStatement(break,";")),CaseClause(case,Number,":"),CaseClause(case,Number,":",ExpressionStatement(AssignmentExpression(Identifier(BuiltinVariable),AssignOp,CallExpression(vec3,Arguments("(",Number,")"))),";"),BreakStatement(break,";")),DefaultClause(default,":",ExpressionStatement(AssignmentExpression(Identifier(BuiltinVariable),AssignOp,CallExpression(vec3,Arguments("(",Number,")"))),";")),"}"),"}")))
+
+# jump statements
+
+void fragment() {
+  if (ALPHA < 0.1) {
+    discard;
+  }
+  for (int i = 0; i < 4; i++) {
+    if (i == 2) {
+      continue;
+    }
+    if (i == 3) {
+      break;
+    }
+  }
+  return;
+}
+
+==>
+
+ShaderFile(FunctionDecl(void,FunctionName,"(",")",Block("{",IfStatement(if,"(",BinaryExpression(Identifier(BuiltinVariable),CompareOp,Number),")",Block("{",DiscardStatement(discard,";"),"}")),ForStatement(for,"(",LocalVariableDeclaration(int,VariableDeclarator(VariableName,"=",Number),";"),BinaryExpression(Identifier,CompareOp,Number),";",UpdateExpression(Identifier,UpdateOp),")",Block("{",IfStatement(if,"(",BinaryExpression(Identifier,EqualityOp,Number),")",Block("{",ContinueStatement(continue,";"),"}")),IfStatement(if,"(",BinaryExpression(Identifier,EqualityOp,Number),")",Block("{",BreakStatement(break,";"),"}")),"}")),ReturnStatement(return,";"),"}")))

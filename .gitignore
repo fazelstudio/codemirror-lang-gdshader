@@ -1,0 +1,11 @@
+node_modules/
+dist/
+artifacts/
+.scratch/
+src/parser.js
+src/parser.terms.js
+demo/demo.bundle.js
+*.log
+*.tgz
+.DS_Store
+Thumbs.db

@@ -1,0 +1,16 @@
+# empty file
+
+
+
+==>
+
+ShaderFile
+
+# comment only file
+
+// nothing but a comment
+/* and a block comment */
+
+==>
+
+ShaderFile(LineComment,BlockComment)

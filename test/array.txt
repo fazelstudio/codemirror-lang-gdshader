@@ -1,0 +1,32 @@
+# local array with constructor
+
+void fragment() {
+  float weights[3] = float[3](1.0, 0.5, 0.25);
+  int indices[] = { 2, 1, 0 };
+}
+
+==>
+
+ShaderFile(FunctionDecl(void,FunctionName,"(",")",Block("{",LocalVariableDeclaration(float,VariableDeclarator(VariableName,ArraySize("[",Number,"]"),"=",ArrayConstructor(float,ArraySize("[",Number,"]"),Arguments("(",Number,",",Number,",",Number,")"))),";"),LocalVariableDeclaration(int,VariableDeclarator(VariableName,ArraySize("[","]"),"=",ArrayInitializer("{",Number,",",Number,",",Number,"}")),";"),"}")))
+
+# local array with brace initializer
+
+void fragment() {
+  vec2 offsets[2] = { vec2(0.0), vec2(1.0) };
+}
+
+==>
+
+ShaderFile(FunctionDecl(void,FunctionName,"(",")",Block("{",LocalVariableDeclaration(vec2,VariableDeclarator(VariableName,ArraySize("[",Number,"]"),"=",ArrayInitializer("{",CallExpression(vec2,Arguments("(",Number,")")),",",CallExpression(vec2,Arguments("(",Number,")")),"}")),";"),"}")))
+
+# multiline array initializer
+
+const vec4 COLORS[3] = {
+  vec4(1.0, 0.0, 0.0, 1.0),
+  vec4(0.0, 1.0, 0.0, 1.0),
+  vec4(0.0, 0.0, 1.0, 1.0)
+};
+
+==>
+
+ShaderFile(ConstDecl(const,vec4,VariableDeclarator(VariableName,ArraySize("[",Number,"]"),"=",ArrayInitializer("{",CallExpression(vec4,Arguments("(",Number,",",Number,",",Number,",",Number,")")),",",CallExpression(vec4,Arguments("(",Number,",",Number,",",Number,",",Number,")")),",",CallExpression(vec4,Arguments("(",Number,",",Number,",",Number,",",Number,")")),"}")),";"))

@@ -1,0 +1,8 @@
+# stencil modes with a reference value
+
+shader_type spatial;
+stencil_mode read, write, compare_equal, 2;
+
+==>
+
+ShaderFile(ShaderTypeDecl("shader_type","ShaderTypeName",";"),StencilModeDecl("stencil_mode","RenderModeName",",","RenderModeName",",","RenderModeName",",","Number",";"))

@@ -1,0 +1,61 @@
+# operator precedence
+
+void fragment() {
+  float a = 1.0 + 2.0 * 3.0 - 4.0 / 2.0 % 3.0;
+  bool b = 1 < 2 && 3 >= 3 || !(4 == 4);
+  int c = 1 << 2 | 3 ^ 4 & 5;
+  int d = 1 << 2 + 3;
+}
+
+==>
+
+ShaderFile(FunctionDecl(void,FunctionName,"(",")",Block("{",LocalVariableDeclaration(float,VariableDeclarator(VariableName,"=",BinaryExpression(BinaryExpression(Number,AddOp,BinaryExpression(Number,MulOp,Number)),AddOp,BinaryExpression(BinaryExpression(Number,MulOp,Number),MulOp,Number))),";"),LocalVariableDeclaration(bool,VariableDeclarator(VariableName,"=",BinaryExpression(BinaryExpression(BinaryExpression(Number,CompareOp,Number),LogicAndOp,BinaryExpression(Number,CompareOp,Number)),LogicOrOp,UnaryExpression(UnaryOp,ParenthesizedExpression("(",BinaryExpression(Number,EqualityOp,Number),")")))),";"),LocalVariableDeclaration(int,VariableDeclarator(VariableName,"=",BinaryExpression(BinaryExpression(Number,ShiftOp,Number),BitOrOp,BinaryExpression(Number,BitXorOp,BinaryExpression(Number,BitAndOp,Number)))),";"),LocalVariableDeclaration(int,VariableDeclarator(VariableName,"=",BinaryExpression(Number,ShiftOp,BinaryExpression(Number,AddOp,Number))),";"),"}")))
+
+# ternary call swizzle and indexing
+
+void fragment() {
+  vec4 c = texture(albedo_texture, UV);
+  float v = c.a > 0.5 ? c.r : c.g * c.b;
+  vec3 xyz = c.xyz;
+  float x = xyz[0];
+  mat3 m = mat3(vec3(1.0), vec3(0.0), vec3(0.0));
+  ALBEDO = vec3(v) + m[0] * xyz.rgb;
+}
+
+==>
+
+ShaderFile(FunctionDecl(void,FunctionName,"(",")",Block("{",LocalVariableDeclaration(vec4,VariableDeclarator(VariableName,"=",CallExpression(CallName,Arguments("(",Identifier,",",Identifier(BuiltinVariable),")"))),";"),LocalVariableDeclaration(float,VariableDeclarator(VariableName,"=",TernaryExpression(BinaryExpression(FieldAccess(Identifier,".",PropertyName),CompareOp,Number),"?",FieldAccess(Identifier,".",PropertyName),":",BinaryExpression(FieldAccess(Identifier,".",PropertyName),MulOp,FieldAccess(Identifier,".",PropertyName)))),";"),LocalVariableDeclaration(vec3,VariableDeclarator(VariableName,"=",FieldAccess(Identifier,".",PropertyName)),";"),LocalVariableDeclaration(float,VariableDeclarator(VariableName,"=",IndexExpression(Identifier,"[",Number,"]")),";"),LocalVariableDeclaration(mat3,VariableDeclarator(VariableName,"=",CallExpression(mat3,Arguments("(",CallExpression(vec3,Arguments("(",Number,")")),",",CallExpression(vec3,Arguments("(",Number,")")),",",CallExpression(vec3,Arguments("(",Number,")")),")"))),";"),ExpressionStatement(AssignmentExpression(Identifier(BuiltinVariable),AssignOp,BinaryExpression(CallExpression(vec3,Arguments("(",Identifier,")")),AddOp,BinaryExpression(IndexExpression(Identifier,"[",Number,"]"),MulOp,FieldAccess(Identifier,".",PropertyName)))),";"),"}")))
+
+# swizzle assignment and increment
+
+void fragment() {
+  vec4 v = vec4(0.0);
+  v.xy = vec2(1.0);
+  v.rgb += vec3(0.5);
+  v.a *= 2.0;
+  int i = 0;
+  i++;
+  --i;
+}
+
+==>
+
+ShaderFile(FunctionDecl(void,FunctionName,"(",")",Block("{",LocalVariableDeclaration(vec4,VariableDeclarator(VariableName,"=",CallExpression(vec4,Arguments("(",Number,")"))),";"),ExpressionStatement(AssignmentExpression(FieldAccess(Identifier,".",PropertyName),AssignOp,CallExpression(vec2,Arguments("(",Number,")"))),";"),ExpressionStatement(AssignmentExpression(FieldAccess(Identifier,".",PropertyName),AssignOp,CallExpression(vec3,Arguments("(",Number,")"))),";"),ExpressionStatement(AssignmentExpression(FieldAccess(Identifier,".",PropertyName),AssignOp,Number),";"),LocalVariableDeclaration(int,VariableDeclarator(VariableName,"=",Number),";"),ExpressionStatement(UpdateExpression(Identifier,UpdateOp),";"),ExpressionStatement(UpdateExpression(UpdateOp,Identifier),";"),"}")))
+
+# numeric literals
+
+void fragment() {
+  float a = 1.0;
+  float b = .5;
+  float c = 1e3;
+  float d = 1.5e-3;
+  float e = 2f;
+  uint f = 0xFFu;
+  uint g = 42u;
+  int h = 0x1f;
+  bool i = true && !false;
+}
+
+==>
+
+ShaderFile(FunctionDecl(void,FunctionName,"(",")",Block("{",LocalVariableDeclaration(float,VariableDeclarator(VariableName,"=",Number),";"),LocalVariableDeclaration(float,VariableDeclarator(VariableName,"=",Number),";"),LocalVariableDeclaration(float,VariableDeclarator(VariableName,"=",Number),";"),LocalVariableDeclaration(float,VariableDeclarator(VariableName,"=",Number),";"),LocalVariableDeclaration(float,VariableDeclarator(VariableName,"=",Number),";"),LocalVariableDeclaration(uint,VariableDeclarator(VariableName,"=",Number),";"),LocalVariableDeclaration(uint,VariableDeclarator(VariableName,"=",Number),";"),LocalVariableDeclaration(int,VariableDeclarator(VariableName,"=",Number),";"),LocalVariableDeclaration(bool,VariableDeclarator(VariableName,"=",BinaryExpression(true,LogicAndOp,UnaryExpression(UnaryOp,false))),";"),"}")))

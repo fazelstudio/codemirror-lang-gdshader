@@ -1,0 +1,451 @@
+// Godot Shading Language (Godot 4.x) grammar for Lezer.
+//
+// Covers .gdshader and .gdshaderinc files. The shape of the language follows
+// servers/rendering/shader_language.cpp and the "Shading language" /
+// "Shader preprocessor" pages of the Godot 4.8 documentation; see DECISIONS.md.
+
+@top ShaderFile {
+  (ShaderTypeDecl | RenderModeDecl | StencilModeDecl | UniformDecl |
+   VaryingDecl | ConstDecl | StructDecl | FunctionDecl |
+   GroupUniformsDecl | EmptyStatement | BranchRemainder |
+   MacroInvocation)*
+}
+
+// Preprocessor lines are trivia: Godot code routinely splits a declaration
+// across `#if` blocks (`render_mode` followed by one mode per branch), so
+// directives must be allowed between any two tokens. They still produce nodes,
+// which is what the highlighter styles.
+@skip { space | LineComment | BlockComment | PreprocessorDecl }
+
+// ALL_CAPS identifiers are the Godot convention for built-in variables and
+// constants. They are read by an external tokenizer so the grammar can tag
+// them separately without keeping a per-shader_type built-in list.
+@external tokens builtinIdentifier from "./tokens.js" { BuiltinVariable }
+
+// The rest of a preprocessor line. Read by an external tokenizer so that a
+// trailing comment is not swallowed by the directive body.
+@external tokens directiveBody from "./tokens.js" { DirectiveBody }
+
+@skip {} {
+  BlockComment[isolate] {
+    blockCommentOpen (blockCommentContent | blockCommentLineBreak)* blockCommentClose
+  }
+
+  // Directives are matched with skipping disabled inside them, so whitespace
+  // between their parts is spelled out explicitly.
+  PreprocessorDecl {
+    IncludeDirective { "#include" space+ String } |
+    DefineDirective { "#define" space+ MacroName DirectiveBody? } |
+    UndefDirective { "#undef" space+ MacroName } |
+    IfDirective { "#if" space+ DirectiveBody } |
+    IfdefDirective { "#ifdef" space+ MacroName } |
+    IfndefDirective { "#ifndef" space+ MacroName } |
+    ElifDirective { "#elif" space+ DirectiveBody } |
+    ElseDirective { "#else" } |
+    EndifDirective { "#endif" } |
+    ErrorDirective { "#error" space+ DirectiveBody } |
+    PragmaDirective { "#pragma" space+ DirectiveBody }
+  }
+}
+
+@local tokens {
+  blockCommentClose { "*/" }
+  blockCommentLineBreak { "\n" }
+  @else blockCommentContent
+}
+
+@precedence {
+  update @left
+  scope @left
+  subscript @left
+  call @left
+  unary
+  mul @left
+  add @left
+  shift @left
+  compare @left
+  equal @left
+  bitAnd @left
+  bitXor @left
+  bitOr @left
+  logicAnd @left
+  logicOr @left
+  ternary @right
+  else @right
+  assign @right
+  split @left
+  macroCall @left
+}
+
+@external propSource gdshaderHighlighting from "./highlight.js"
+
+// ---------------------------------------------------------------- top level
+
+ShaderTypeDecl { kw<"shader_type"> ShaderTypeName ";" }
+
+ShaderTypeName { identifier }
+
+RenderModeDecl { kw<"render_mode"> RenderModeName ("," RenderModeName)* ";" }
+
+RenderModeName { identifier }
+
+// Godot 4.8 also accepts stencil modes, which may be mixed with a reference
+// value (`stencil_mode read, write, 1;`).
+StencilModeDecl { kw<"stencil_mode"> stencilModeArg ("," stencilModeArg)* ";" }
+
+stencilModeArg { RenderModeName | Number }
+
+UniformDecl {
+  uniformScope? kw<"uniform"> precision? typeName ArraySize? VariableName
+  ArraySize? uniformHints? ("=" valueExpression)? ";"
+}
+
+uniformScope { kw<"global"> | kw<"instance"> }
+
+VaryingDecl {
+  kw<"varying"> interpolation? precision? typeName VariableName ArraySize? ";"
+}
+
+interpolation { kw<"flat"> | kw<"smooth"> }
+
+ConstDecl { kw<"const"> precision? typeName ArraySize? variableDeclarators ";" }
+
+StructDecl {
+  kw<"struct"> StructName "{" StructMember+ "}" ";"
+}
+
+StructName { identifier }
+
+StructMember {
+  precision? typeName StructDeclarator ("," StructDeclarator)* ";"
+}
+
+StructDeclarator { VariableName ArraySize? }
+
+FunctionDecl { precision? typeName FunctionName parameters Block }
+
+FunctionName { identifier }
+
+parameters { "(" (Parameter ("," Parameter)*)? ")" }
+
+Parameter {
+  kw<"const">? parameterQualifier? precision? typeName VariableName ArraySize?
+}
+
+parameterQualifier { kw<"in"> | kw<"out"> | kw<"inout"> }
+
+GroupUniformsDecl { kw<"group_uniforms"> GroupName? ";" }
+
+GroupName { identifier ("." identifier)* }
+
+// ------------------------------------------------------------ preprocessor
+
+MacroName { identifier }
+
+// --------------------------------------------------------------- statements
+
+Block { "{" statement* "}" }
+
+statement[@isGroup=Statement] {
+  Block | IfStatement | ForStatement | WhileStatement | DoStatement |
+  SwitchStatement | ReturnStatement | BreakStatement | ContinueStatement |
+  DiscardStatement | LocalVariableDeclaration | EmptyStatement |
+  ExpressionStatement | MacroInvocation
+}
+
+// A macro invocation whose expansion is code the grammar cannot see
+// (`MAKE_FUNC(fragment)` at the top level, a call that expands to a whole
+// statement inside a block). A following `;` is an EmptyStatement, because
+// the expansion may already terminate the generated statement.
+MacroInvocation { CallName Arguments !macroCall }
+
+// A lone `;`. Godot reports it as an error, but preprocessor branches are not
+// evaluated here, so declarations that are split across `#if` / `#else` leave
+// one extra terminator behind. Treating it as an empty statement keeps the
+// rest of the file error free, and also matches C-family editor behaviour for
+// stray semicolons.
+EmptyStatement { ";" }
+
+// The inactive branch of a hint list that is split across `#if` / `#else`
+// leaves its last hint and terminator behind after the declaration already
+// ended (`... repeat_enable;` in one branch, `repeat_disable;` in the other).
+// Only the shape of such a leftover hint list is accepted here, so ordinary
+// misplaced statements still produce errors.
+BranchRemainder {
+  hintName ("," hintName)* ";"
+}
+
+IfStatement {
+  kw<"if"> "(" expression ")" !else statement (!else kw<"else"> statement)?
+}
+
+ForStatement {
+  kw<"for"> "(" forInit expression? ";" expression? ")" statement
+}
+
+forInit { LocalVariableDeclaration | expression? ";" }
+
+WhileStatement { kw<"while"> "(" expression ")" statement }
+
+DoStatement { kw<"do"> statement kw<"while"> "(" expression ")" ";" }
+
+SwitchStatement {
+  kw<"switch"> "(" expression ")" "{" (CaseClause | DefaultClause)* "}"
+}
+
+CaseClause { kw<"case"> expression ":" statement* }
+
+DefaultClause { kw<"default"> ":" statement* }
+
+ReturnStatement { kw<"return"> valueExpression? ";" }
+
+BreakStatement { kw<"break"> ";" }
+
+ContinueStatement { kw<"continue"> ";" }
+
+DiscardStatement { kw<"discard"> ";" }
+
+LocalVariableDeclaration {
+  kw<"const">? precision? typeName ArraySize? variableDeclarators ";"
+}
+
+ExpressionStatement { expression ";" }
+
+variableDeclarators { VariableDeclarator ("," VariableDeclarator)* }
+
+VariableDeclarator {
+  VariableName ArraySize? ("=" (valueExpression | ArrayInitializer))?
+}
+
+ArrayInitializer { "{" (expression ("," expression)*)? "}" }
+
+// -------------------------------------------------------------- expressions
+
+expression {
+  AssignmentExpression | TernaryExpression | BinaryExpression |
+  UnaryExpression | UpdateExpression | Number | boolean | Identifier |
+  CallExpression | FieldAccess | IndexExpression | ParenthesizedExpression |
+  ArrayConstructor
+}
+
+AssignmentExpression {
+  (Identifier | FieldAccess | IndexExpression) !assign AssignOp valueExpression
+}
+
+// A value that may be split across preprocessor branches: each branch
+// contributes one alternative, and the directives between them are skipped,
+// so in the text the alternatives are simply juxtaposed expressions. The
+// first alternative is a full expression; the following ones are primaries.
+valueExpression { expression | SplitExpression }
+
+SplitExpression {
+  expression !split splitOperand+
+}
+
+splitOperand {
+  Number | boolean | SplitPrimary
+}
+
+// Postfix chains are spelled out flat here (rather than reusing
+// FieldAccess/IndexExpression) so that a split operand cannot start with
+// `(` or a unary operator through a nested full expression; that keeps the
+// juxtaposition unambiguous for the LR parser.
+SplitPrimary {
+  (Identifier | CallName Arguments | primitiveType Arguments |
+   ArrayConstructor) !split splitPostfix*
+}
+
+splitPostfix { "." PropertyName | "[" expression "]" }
+
+TernaryExpression {
+  expression !ternary "?" valueExpression ":" expression
+}
+
+BinaryExpression {
+  expression !logicOr LogicOrOp expression |
+  expression !logicAnd LogicAndOp expression |
+  expression !bitOr BitOrOp expression |
+  expression !bitXor BitXorOp expression |
+  expression !bitAnd BitAndOp expression |
+  expression !equal EqualityOp expression |
+  expression !compare CompareOp expression |
+  expression !shift ShiftOp expression |
+  expression !add AddOp expression |
+  expression !mul MulOp expression
+}
+
+UnaryExpression {
+  UnaryOp !unary expression
+}
+
+UpdateExpression {
+  expression !update UpdateOp |
+  UpdateOp !update expression
+}
+
+CallExpression {
+  (CallName | FieldAccess | primitiveType) Arguments
+}
+
+CallName { BuiltinVariable | identifier }
+
+Arguments { "(" (valueExpression ("," valueExpression)*)? ")" }
+
+FieldAccess { expression !scope "." PropertyName }
+
+PropertyName { identifier }
+
+IndexExpression { expression !subscript "[" expression "]" }
+
+ParenthesizedExpression { "(" expression ")" }
+
+ArrayConstructor { typeName ArraySize Arguments }
+
+ArraySize { "[" expression? "]" }
+
+Identifier { BuiltinVariable ~typeName | identifier ~typeName }
+
+VariableName { identifier }
+
+boolean { kw<"true"> | kw<"false"> }
+
+// --------------------------------------------------------------------- types
+
+typeName { primitiveType | StructTypeName }
+
+// User defined structs are plain identifiers. `~typeName` lets the parser
+// explore both the declaration and the expression reading of `Name value`.
+StructTypeName { (identifier | BuiltinVariable) ~typeName }
+
+primitiveType {
+  kw<"void"> | kw<"bool"> | kw<"bvec2"> | kw<"bvec3"> | kw<"bvec4"> |
+  kw<"int"> | kw<"ivec2"> | kw<"ivec3"> | kw<"ivec4"> |
+  kw<"uint"> | kw<"uvec2"> | kw<"uvec3"> | kw<"uvec4"> |
+  kw<"float"> | kw<"vec2"> | kw<"vec3"> | kw<"vec4"> |
+  kw<"mat2"> | kw<"mat3"> | kw<"mat4"> |
+  kw<"sampler2D"> | kw<"isampler2D"> | kw<"usampler2D"> |
+  kw<"sampler2DArray"> | kw<"isampler2DArray"> | kw<"usampler2DArray"> |
+  kw<"sampler3D"> | kw<"isampler3D"> | kw<"usampler3D"> |
+  kw<"samplerCube"> | kw<"samplerCubeArray"> | kw<"samplerExternalOES">
+}
+
+precision { kw<"lowp"> | kw<"mediump"> | kw<"highp"> }
+
+// ---------------------------------------------------------------- operators
+
+// `AssignOp` is a single token (see @tokens) so the node covers exactly the
+// operator text, and so a bare `=` can still get its own node in uniform
+// default values below.
+
+LogicOrOp { "||" }
+
+LogicAndOp { "&&" }
+
+BitOrOp { "|" }
+
+BitXorOp { "^" }
+
+BitAndOp { "&" }
+
+EqualityOp { "==" | "!=" }
+
+CompareOp { "<" | ">" | "<=" | ">=" }
+
+ShiftOp { "<<" | ">>" }
+
+AddOp { "+" | "-" }
+
+MulOp { "*" | "/" | "%" }
+
+UnaryOp { "!" | "~" | "-" | "+" }
+
+UpdateOp { "++" | "--" }
+
+// -------------------------------------------------------------------- hints
+
+uniformHints { ":" UniformHint ("," UniformHint)* }
+
+// Hint arguments are not plain expressions: `hint_enum("Add", "Multiply")`
+// takes string literals, which are not valid general expression operands.
+UniformHint { hintName HintArguments? }
+
+HintArguments { "(" (hintArgument ("," hintArgument)*)? ")" }
+
+hintArgument { expression | String }
+
+// Hint names are real keywords in Godot. `identifier` stays allowed so that
+// hints added by later engine versions still parse.
+hintName {
+  kw<"source_color"> | kw<"color_conversion_disabled"> | kw<"hint_range"> |
+  kw<"hint_enum"> | kw<"instance_index"> | kw<"hint_normal"> |
+  kw<"hint_default_white"> | kw<"hint_default_black"> |
+  kw<"hint_default_transparent"> | kw<"hint_anisotropy"> |
+  kw<"hint_roughness_r"> | kw<"hint_roughness_g"> | kw<"hint_roughness_b"> |
+  kw<"hint_roughness_a"> | kw<"hint_roughness_normal"> |
+  kw<"hint_roughness_gray"> | kw<"hint_screen_texture"> |
+  kw<"hint_normal_roughness_texture"> | kw<"hint_depth_texture"> |
+  kw<"hint_blit_source0"> | kw<"hint_blit_source1"> |
+  kw<"hint_blit_source2"> | kw<"hint_blit_source3"> | kw<"filter_nearest"> |
+  kw<"filter_linear"> | kw<"filter_nearest_mipmap"> |
+  kw<"filter_linear_mipmap"> | kw<"filter_nearest_mipmap_anisotropic"> |
+  kw<"filter_linear_mipmap_anisotropic"> | kw<"repeat_enable"> |
+  kw<"repeat_disable"> | kw<"no_storage"> | kw<"no_editor"> | identifier
+}
+
+// -------------------------------------------------------------------- tokens
+
+@tokens {
+  space { @whitespace+ }
+
+  LineComment[isolate] { "//" ![\n]* }
+
+  blockCommentOpen { "/*" }
+
+  @precedence { LineComment, blockCommentOpen, "/", Number, "." }
+
+  // Compound and plain assignment operators form one token, so `AssignOp`
+  // covers exactly the operator text.
+  AssignOp { "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "<<=" | ">>=" | "&=" | "|=" | "^=" }
+
+  identifier { $[a-zA-Z_] $[a-zA-Z0-9_]* }
+
+  // Godot lowercases the character it is looking at, so `0X1F`, `1E3`, `2F`
+  // and `7U` are all accepted by the engine. A trailing dot (`1.`) and the
+  // leading dot form (`.5`) are accepted as well.
+  Number {
+    ("0x" | "0X") $[0-9a-fA-F]+ ("u" | "U")? |
+    ($[0-9]+ ("." $[0-9]*)? (("e" | "E") ("+" | "-")? $[0-9]+)? ("f" | "F" | "u" | "U")?) |
+    ("." $[0-9]+ (("e" | "E") ("+" | "-")? $[0-9]+)? ("f" | "F")?)
+  }
+
+  String[isolate] { '"' (![\\"\n] | "\\" _)* '"' }
+
+  // Preprocessor directives are single tokens, including the `#`, so that a
+  // name like `if` cannot be confused with the directive `#if`.
+  "#include" [@name=IncludeKeyword]
+  "#define" [@name=DefineKeyword]
+  "#undef" [@name=UndefKeyword]
+  "#if" [@name=IfKeyword]
+  "#ifdef" [@name=IfdefKeyword]
+  "#ifndef" [@name=IfndefKeyword]
+  "#elif" [@name=ElifKeyword]
+  "#else" [@name=ElseKeyword]
+  "#endif" [@name=EndifKeyword]
+  "#error" [@name=ErrorKeyword]
+  "#pragma" [@name=PragmaKeyword]
+
+  "("
+  ")"
+  "["
+  "]"
+  "{"
+  "}"
+  ";"
+  ","
+  "."
+  ":"
+  "?"
+  "="
+}
+
+kw<word> { @specialize[@name={word}]<identifier, word> }

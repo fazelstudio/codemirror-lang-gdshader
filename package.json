@@ -1,0 +1,77 @@
+{
+  "name": "@fazelstudio/codemirror-lang-gdshader",
+  "version": "0.3.0",
+  "description": "Godot Shading Language (.gdshader, .gdshaderinc) support for the CodeMirror code editor",
+  "license": "MIT",
+  "author": "Fazel Studio",
+  "homepage": "https://github.com/fazelstudio/codemirror-lang-gdshader#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fazelstudio/codemirror-lang-gdshader.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fazelstudio/codemirror-lang-gdshader/issues"
+  },
+  "keywords": [
+    "codemirror",
+    "codemirror6",
+    "editor",
+    "godot",
+    "gdshader",
+    "shader",
+    "glsl",
+    "lezer",
+    "language",
+    "syntax-highlighting"
+  ],
+  "type": "module",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "prepare": "npm run build",
+    "prepublishOnly": "npm test",
+    "build:grammar": "lezer-generator src/gdshader.grammar -o src/parser.js",
+    "build": "npm run build:grammar && rollup -c",
+    "watch": "rollup -c -w",
+    "pretest": "npm run build",
+    "test": "mocha test/test-gdshader.js test/test-extended.js",
+    "build:demo": "rollup -c rollup.demo.config.mjs",
+    "generate:builtins": "node scripts/generate-builtins.mjs",
+    "demo": "npm run build && npm run build:demo && node demo/serve.mjs"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.0.0",
+    "@codemirror/language": "^6.0.0",
+    "@codemirror/lint": "^6.0.0",
+    "@codemirror/state": "^6.0.0",
+    "@codemirror/view": "^6.0.0",
+    "@lezer/common": "^1.2.0",
+    "@lezer/highlight": "^1.2.0",
+    "@lezer/lr": "^1.4.0"
+  },
+  "devDependencies": {
+    "@lezer/generator": "^1.7.0",
+    "@rollup/plugin-node-resolve": "^15.0.0",
+    "@rollup/plugin-typescript": "^11.0.0",
+    "codemirror": "^6.0.2",
+    "mocha": "^10.0.0",
+    "rollup": "^4.0.0",
+    "tslib": "^2.9.1",
+    "typescript": "^5.4.0"
+  }
+}

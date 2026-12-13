@@ -1,0 +1,13 @@
+# line and block comments
+
+// header comment
+uniform float amount; // trailing
+uniform /* inline */ float other : hint_range(0.0, 1.0); /* end of line */
+
+void fragment() {
+  /* before */ ALBEDO = vec3(1.0); // after
+}
+
+==>
+
+ShaderFile(LineComment,UniformDecl(uniform,float,VariableName,";"),LineComment,UniformDecl(uniform,BlockComment,float,VariableName,":",UniformHint(hint_range,HintArguments("(",Number,",",Number,")")),";"),BlockComment,FunctionDecl(void,FunctionName,"(",")",Block("{",BlockComment,ExpressionStatement(AssignmentExpression(Identifier(BuiltinVariable),AssignOp,CallExpression(vec3,Arguments("(",Number,")"))),";"),LineComment,"}")))

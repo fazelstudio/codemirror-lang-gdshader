@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>codemirror-lang-gdshader - preview</title>
+    <style>
+      :root {
+        --bg: #eef2f7;
+        --panel: #ffffff;
+        --border: #d7dee8;
+        --text: #1f2937;
+        --muted: #64748b;
+        --accent: #7c3aed;
+        --bad: #b91c1c;
+      }
+      body.dark {
+        --bg: #070b14;
+        --panel: #0f172a;
+        --border: #1e293b;
+        --text: #e2e8f0;
+        --muted: #8b9bb4;
+        --accent: #c4b5fd;
+        --bad: #fca5a5;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.5 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+        transition: background 120ms ease;
+      }
+      header {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 20px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+      }
+      h1 {
+        flex: 0 0 auto;
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+      h1 code {
+        font: inherit;
+        color: var(--accent);
+      }
+      .spacer {
+        flex: 1;
+      }
+      .tabs {
+        display: flex;
+        flex: 1 1 auto;
+        gap: 4px;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: thin;
+      }
+      .controls {
+        display: flex;
+        flex: 0 0 auto;
+        gap: 4px;
+        margin-left: auto;
+      }
+      button {
+        font: inherit;
+        font-size: 13px;
+        flex: 0 0 auto;
+        padding: 5px 11px;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      button:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      button.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      body.dark button.active {
+        color: #1b1030;
+      }
+      main {
+        flex: 1;
+        display: flex;
+        gap: 16px;
+        padding: 16px 20px 10px;
+        min-height: 0;
+      }
+      #editor {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--panel);
+        /* Editor chrome follows the page theme through these variables. */
+        --cm-bg: #ffffff;
+        --cm-fg: #1f2937;
+        --cm-gutter-bg: #f8fafc;
+        --cm-gutter-fg: #94a3b8;
+        --cm-active: #f1f5f9;
+        --cm-active-gutter: #e2e8f0;
+        --cm-selection: #dbeafe;
+        --cm-fold: #e2e8f0;
+        --cm-fold-fg: #475569;
+        --cm-caret: #111827;
+      }
+      body.dark #editor {
+        --cm-bg: #0f172a;
+        --cm-fg: #e2e8f0;
+        --cm-gutter-bg: #0b1220;
+        --cm-gutter-fg: #475569;
+        --cm-active: #16223a;
+        --cm-active-gutter: #1e293b;
+        --cm-selection: #4c1d95;
+        --cm-fold: #1e293b;
+        --cm-fold-fg: #cbd5e1;
+        --cm-caret: #f8fafc;
+      }
+      #editor .cm-editor {
+        height: 100%;
+        font-size: 13px;
+        background: var(--cm-bg);
+        color: var(--cm-fg);
+      }
+      #editor .cm-editor .cm-content {
+        caret-color: var(--cm-caret);
+      }
+      #editor .cm-gutters {
+        background: var(--cm-gutter-bg);
+        color: var(--cm-gutter-fg);
+        border: none;
+      }
+      #editor .cm-activeLine {
+        background: var(--cm-active);
+      }
+      #editor .cm-activeLineGutter {
+        background: var(--cm-active-gutter);
+      }
+      #editor .cm-selectionBackground,
+      #editor .cm-editor.cm-focused .cm-selectionBackground {
+        background: var(--cm-selection);
+      }
+      #editor .cm-foldPlaceholder {
+        background: var(--cm-fold);
+        color: var(--cm-fold-fg);
+        border: none;
+      }
+      #editor .cm-foldGutter .cm-gutterElement {
+        cursor: pointer;
+        padding: 0 4px;
+      }
+      #editor .cm-foldGutter .cm-gutterElement:hover {
+        color: var(--accent);
+      }
+      #editor .cm-scroller {
+        font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, monospace;
+        line-height: 1.6;
+        padding: 8px 0;
+      }
+      #editor .cm-tooltip-autocomplete ul li[aria-selected] {
+        background: var(--accent);
+        color: #fff;
+      }
+      /* Semantic diagnostics panel. */
+      #problems {
+        display: flex;
+        flex-direction: column;
+        width: 340px;
+        min-width: 280px;
+        max-height: 100%;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--panel);
+        overflow: hidden;
+      }
+      #problems-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding: 10px 12px;
+        font-size: 12.5px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        color: var(--muted);
+        border-bottom: 1px solid var(--border);
+      }
+      #problem-count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--border);
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+      }
+      #problem-count[data-severity="error"] {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      #problem-count[data-severity="warning"] {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      body.dark #problem-count[data-severity="error"] {
+        background: #4c1d1d;
+        color: #fecaca;
+      }
+      body.dark #problem-count[data-severity="warning"] {
+        background: #422f0f;
+        color: #fde68a;
+      }
+      #problem-count[data-severity="ok"] {
+        background: #dcfce7;
+        color: #166534;
+      }
+      body.dark #problem-count[data-severity="ok"] {
+        background: #14351f;
+        color: #bbf7d0;
+      }
+      #problem-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        overflow: auto;
+        font-size: 12.5px;
+        line-height: 1.45;
+      }
+      .problem {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: baseline;
+        gap: 7px;
+        padding: 8px 12px 8px 10px;
+        border-top: 1px solid var(--border);
+        cursor: pointer;
+      }
+      .problem:first-child {
+        border-top: none;
+      }
+      .problem:hover {
+        background: var(--bg);
+      }
+      .problem .severity {
+        font-size: 10.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+      .problem.error .severity {
+        color: var(--bad);
+      }
+      .problem.warning .severity {
+        color: #b45309;
+      }
+      body.dark .problem.warning .severity {
+        color: #fcd34d;
+      }
+      .problem .message {
+        overflow-wrap: anywhere;
+      }
+      .problem .where {
+        color: var(--muted);
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .problem-empty {
+        padding: 14px 12px;
+        color: var(--muted);
+      }
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 6px 22px 14px;
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+      #file {
+        font-family: ui-monospace, Consolas, monospace;
+      }
+      #status::before {
+        content: "\2713 ";
+        color: #16a34a;
+      }
+      #status.bad::before {
+        content: "\2715 ";
+        color: var(--bad);
+      }
+      #status.bad {
+        color: var(--bad);
+      }
+      @media (max-width: 900px) {
+        header {
+          flex-wrap: wrap;
+        }
+        h1 {
+          flex: 1 1 0;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .tabs {
+          order: 3;
+          flex: 1 1 100%;
+        }
+        main {
+          flex-direction: column;
+        }
+        #problems {
+          width: auto;
+          max-height: 45%;
+        }
+        #editor {
+          min-height: 280px;
+        }
+      }
+      @media (max-width: 700px) {
+        footer {
+          flex-wrap: wrap;
+          gap: 4px 14px;
+        }
+        footer .hint {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1><code>codemirror-lang-gdshader</code></h1>
+      <div class="tabs" id="tabs"></div>
+      <div class="controls">
+        <button id="fold" title="Fold every foldable range">Fold all</button>
+        <button id="unfold" title="Unfold everything">Unfold all</button>
+        <button id="theme">Dark theme</button>
+      </div>
+    </header>
+    <main>
+      <div id="editor"></div>
+      <aside id="problems">
+        <h2 id="problems-title">Problems <span id="problem-count">0</span></h2>
+        <ul id="problem-list"></ul>
+      </aside>
+    </main>
+    <footer>
+      <span id="file">res://shaders/water.gdshader</span>
+      <span id="status">no parser error nodes</span>
+      <span class="spacer"></span>
+      <span class="hint">Ctrl+Space completion / per-stage built-ins / hover / semantic lint</span>
+    </footer>
+    <script type="module" src="./demo.bundle.js"></script>
+  </body>
+</html>

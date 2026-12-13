@@ -1,0 +1,18 @@
+# gdshaderinc include file
+
+#ifndef COMMON_INCLUDED
+#define COMMON_INCLUDED
+
+const float PI = 3.14159265359;
+
+vec2 rotate_uv(vec2 uv, float angle) {
+  float s = sin(angle);
+  float c = cos(angle);
+  return vec2(uv.x * c - uv.y * s, uv.x * s + uv.y * c);
+}
+
+#endif
+
+==>
+
+ShaderFile(PreprocessorDecl(IfndefDirective(IfndefKeyword,MacroName)),PreprocessorDecl(DefineDirective(DefineKeyword,MacroName)),ConstDecl(const,float,VariableDeclarator(VariableName,"=",Number),";"),FunctionDecl(vec2,FunctionName,"(",Parameter(vec2,VariableName),",",Parameter(float,VariableName),")",Block("{",LocalVariableDeclaration(float,VariableDeclarator(VariableName,"=",CallExpression(CallName,Arguments("(",Identifier,")"))),";"),LocalVariableDeclaration(float,VariableDeclarator(VariableName,"=",CallExpression(CallName,Arguments("(",Identifier,")"))),";"),ReturnStatement(return,CallExpression(vec2,Arguments("(",BinaryExpression(BinaryExpression(FieldAccess(Identifier,".",PropertyName),MulOp,Identifier),AddOp,BinaryExpression(FieldAccess(Identifier,".",PropertyName),MulOp,Identifier)),",",BinaryExpression(BinaryExpression(FieldAccess(Identifier,".",PropertyName),MulOp,Identifier),AddOp,BinaryExpression(FieldAccess(Identifier,".",PropertyName),MulOp,Identifier)),")")),";"),"}")),PreprocessorDecl(EndifDirective(EndifKeyword)))

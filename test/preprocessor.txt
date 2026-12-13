@@ -1,0 +1,45 @@
+# include with a res path
+
+#include "res://shaders/common.gdshaderinc"
+
+==>
+
+ShaderFile(PreprocessorDecl(IncludeDirective(IncludeKeyword,String)))
+
+# define variants
+
+#define PI 3.14159265359
+#define SCALE 2.0
+#define ADD(a, b) ((a) + (b))
+#define LONG(x) x + \
+  1
+
+==>
+
+ShaderFile(PreprocessorDecl(DefineDirective(DefineKeyword,MacroName,DirectiveBody)),PreprocessorDecl(DefineDirective(DefineKeyword,MacroName,DirectiveBody)),PreprocessorDecl(DefineDirective(DefineKeyword,MacroName,DirectiveBody)),PreprocessorDecl(DefineDirective(DefineKeyword,MacroName,DirectiveBody)))
+
+# nested conditionals
+
+#if defined(USE_FOG)
+#if FOG_QUALITY > 1
+#define FOG_STEPS 8
+#elif FOG_QUALITY > 0
+#define FOG_STEPS 4
+#else
+#define FOG_STEPS 1
+#endif
+#endif
+
+==>
+
+ShaderFile(PreprocessorDecl(IfDirective(IfKeyword,DirectiveBody)),PreprocessorDecl(IfDirective(IfKeyword,DirectiveBody)),PreprocessorDecl(DefineDirective(DefineKeyword,MacroName,DirectiveBody)),PreprocessorDecl(ElifDirective(ElifKeyword,DirectiveBody)),PreprocessorDecl(DefineDirective(DefineKeyword,MacroName,DirectiveBody)),PreprocessorDecl(ElseDirective(ElseKeyword)),PreprocessorDecl(DefineDirective(DefineKeyword,MacroName,DirectiveBody)),PreprocessorDecl(EndifDirective(EndifKeyword)),PreprocessorDecl(EndifDirective(EndifKeyword)))
+
+# undef and pragma
+
+#define TINT 1
+#undef TINT
+#pragma disable_preprocessor
+
+==>
+
+ShaderFile(PreprocessorDecl(DefineDirective(DefineKeyword,MacroName,DirectiveBody)),PreprocessorDecl(UndefDirective(UndefKeyword,MacroName)),PreprocessorDecl(PragmaDirective(PragmaKeyword,DirectiveBody)))

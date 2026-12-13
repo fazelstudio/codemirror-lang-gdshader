@@ -1,0 +1,9 @@
+# varying with interpolation and precision
+
+varying flat vec3 v_color;
+varying smooth highp vec2 v_uv;
+varying vec4 v_position;
+
+==>
+
+ShaderFile(VaryingDecl(varying,flat,vec3,VariableName,";"),VaryingDecl(varying,smooth,highp,vec2,VariableName,";"),VaryingDecl(varying,vec4,VariableName,";"))

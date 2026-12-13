@@ -1,0 +1,11 @@
+# empty statements
+
+void fragment() {
+	;
+	float x = 1.0;
+	;
+}
+
+==>
+
+ShaderFile(FunctionDecl("void","FunctionName","(",")",Block("{",EmptyStatement(";"),LocalVariableDeclaration("float",VariableDeclarator("VariableName","=","Number"),";"),EmptyStatement(";"),"}")))

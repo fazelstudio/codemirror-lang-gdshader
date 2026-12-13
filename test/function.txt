@@ -1,0 +1,41 @@
+# parameter qualifiers
+
+float wave(float x, const in float amp, out float phase, inout float total) {
+  phase = x * amp;
+  total += phase;
+  return sin(phase) * amp;
+}
+
+==>
+
+ShaderFile(FunctionDecl(float,FunctionName,"(",Parameter(float,VariableName),",",Parameter(const,in,float,VariableName),",",Parameter(out,float,VariableName),",",Parameter(inout,float,VariableName),")",Block("{",ExpressionStatement(AssignmentExpression(Identifier,AssignOp,BinaryExpression(Identifier,MulOp,Identifier)),";"),ExpressionStatement(AssignmentExpression(Identifier,AssignOp,Identifier),";"),ReturnStatement(return,BinaryExpression(CallExpression(CallName,Arguments("(",Identifier,")")),MulOp,Identifier),";"),"}")))
+
+# precise return and parameter types
+
+highp float glow(lowp float x, mediump vec2 uv) {
+  return x * uv.x;
+}
+
+==>
+
+ShaderFile(FunctionDecl(highp,float,FunctionName,"(",Parameter(lowp,float,VariableName),",",Parameter(mediump,vec2,VariableName),")",Block("{",ReturnStatement(return,BinaryExpression(Identifier,MulOp,FieldAccess(Identifier,".",PropertyName)),";"),"}")))
+
+# process functions with realistic bodies
+
+void vertex() {
+  VERTEX = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+  vec4 base = texture(albedo_texture, UV);
+  ALBEDO = base.rgb;
+  ALPHA = base.a;
+}
+
+void light() {
+  DIFFUSE_LIGHT += vec3(1.0);
+}
+
+==>
+
+ShaderFile(FunctionDecl(void,FunctionName,"(",")",Block("{",ExpressionStatement(AssignmentExpression(Identifier(BuiltinVariable),AssignOp,FieldAccess(ParenthesizedExpression("(",BinaryExpression(Identifier(BuiltinVariable),MulOp,CallExpression(vec4,Arguments("(",Identifier(BuiltinVariable),",",Number,")"))),")"),".",PropertyName)),";"),"}")),FunctionDecl(void,FunctionName,"(",")",Block("{",LocalVariableDeclaration(vec4,VariableDeclarator(VariableName,"=",CallExpression(CallName,Arguments("(",Identifier,",",Identifier(BuiltinVariable),")"))),";"),ExpressionStatement(AssignmentExpression(Identifier(BuiltinVariable),AssignOp,FieldAccess(Identifier,".",PropertyName)),";"),ExpressionStatement(AssignmentExpression(Identifier(BuiltinVariable),AssignOp,FieldAccess(Identifier,".",PropertyName)),";"),"}")),FunctionDecl(void,FunctionName,"(",")",Block("{",ExpressionStatement(AssignmentExpression(Identifier(BuiltinVariable),AssignOp,CallExpression(vec3,Arguments("(",Number,")"))),";"),"}")))

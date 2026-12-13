@@ -1,0 +1,85 @@
+# uniform without a hint
+
+uniform vec4 albedo;
+
+==>
+
+ShaderFile(UniformDecl(uniform,vec4,VariableName,";"))
+
+# uniform with a hint and a default value
+
+uniform vec4 albedo : source_color = vec4(1.0);
+
+==>
+
+ShaderFile(UniformDecl(uniform,vec4,VariableName,":",UniformHint(source_color),"=",CallExpression(vec4,Arguments("(",Number,")")),";"))
+
+# sampler uniform with filter and repeat hints
+
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat_enable;
+
+==>
+
+ShaderFile(UniformDecl(uniform,sampler2D,VariableName,":",UniformHint(hint_screen_texture),",",UniformHint(filter_linear_mipmap),",",UniformHint(repeat_enable),";"))
+
+# hint_range with a step
+
+uniform float roughness : hint_range(0.0, 1.0, 0.01) = 0.5;
+
+==>
+
+ShaderFile(UniformDecl(uniform,float,VariableName,":",UniformHint(hint_range,HintArguments("(",Number,",",Number,",",Number,")")),"=",Number,";"))
+
+# hint_enum
+
+uniform int mode : hint_enum("Add", "Multiply") = 0;
+
+==>
+
+ShaderFile(UniformDecl(uniform,int,VariableName,":",UniformHint(hint_enum,HintArguments("(",String,",",String,")")),"=",Number,";"))
+
+# instance_index
+
+uniform int index : instance_index(0);
+
+==>
+
+ShaderFile(UniformDecl(uniform,int,VariableName,":",UniformHint(instance_index,HintArguments("(",Number,")")),";"))
+
+# global and instance uniforms
+
+global uniform float global_time;
+instance uniform vec4 tint : source_color;
+
+==>
+
+ShaderFile(UniformDecl(global,uniform,float,VariableName,";"),UniformDecl(instance,uniform,vec4,VariableName,":",UniformHint(source_color),";"))
+
+# uniform groups
+
+group_uniforms surface;
+uniform vec4 albedo : source_color;
+group_uniforms surface.detail;
+uniform float scale;
+group_uniforms;
+
+==>
+
+ShaderFile(GroupUniformsDecl(group_uniforms,GroupName,";"),UniformDecl(uniform,vec4,VariableName,":",UniformHint(source_color),";"),GroupUniformsDecl(group_uniforms,GroupName("."),";"),UniformDecl(uniform,float,VariableName,";"),GroupUniformsDecl(group_uniforms,";"))
+
+# uniform array sizes before and after the name
+
+uniform float[3] weights;
+uniform float weights2[3];
+
+==>
+
+ShaderFile(UniformDecl(uniform,float,ArraySize("[",Number,"]"),VariableName,";"),UniformDecl(uniform,float,VariableName,ArraySize("[",Number,"]"),";"))
+
+# uniform with precision
+
+uniform lowp float energy;
+
+==>
+
+ShaderFile(UniformDecl(uniform,lowp,float,VariableName,";"))

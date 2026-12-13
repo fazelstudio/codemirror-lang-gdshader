@@ -1,0 +1,79 @@
+# struct declaration and field access
+
+struct Light {
+  vec3 direction;
+  vec4 color;
+  float power;
+};
+
+void fragment() {
+  Light light;
+  light.direction = vec3(0.0, 1.0, 0.0);
+  light.power = 2.0;
+}
+
+==>
+
+ShaderFile(StructDecl(struct,StructName,"{",StructMember(vec3,StructDeclarator(VariableName),";"),StructMember(vec4,StructDeclarator(VariableName),";"),StructMember(float,StructDeclarator(VariableName),";"),"}",";"),FunctionDecl(void,FunctionName,"(",")",Block("{",LocalVariableDeclaration(StructTypeName,VariableDeclarator(VariableName),";"),ExpressionStatement(AssignmentExpression(FieldAccess(Identifier,".",PropertyName),AssignOp,CallExpression(vec3,Arguments("(",Number,",",Number,",",Number,")"))),";"),ExpressionStatement(AssignmentExpression(FieldAccess(Identifier,".",PropertyName),AssignOp,Number),";"),"}")))
+
+# struct as parameter and return type
+
+struct Hit {
+  vec3 point;
+  float distance;
+};
+
+Hit trace(vec3 origin) {
+  Hit hit;
+  hit.point = origin;
+  hit.distance = length(origin);
+  return hit;
+}
+
+==>
+
+ShaderFile(StructDecl(struct,StructName,"{",StructMember(vec3,StructDeclarator(VariableName),";"),StructMember(float,StructDeclarator(VariableName),";"),"}",";"),FunctionDecl(StructTypeName,FunctionName,"(",Parameter(vec3,VariableName),")",Block("{",LocalVariableDeclaration(StructTypeName,VariableDeclarator(VariableName),";"),ExpressionStatement(AssignmentExpression(FieldAccess(Identifier,".",PropertyName),AssignOp,Identifier),";"),ExpressionStatement(AssignmentExpression(FieldAccess(Identifier,".",PropertyName),AssignOp,CallExpression(CallName,Arguments("(",Identifier,")"))),";"),ReturnStatement(return,Identifier,";"),"}")))
+
+# struct member array
+
+struct Cluster {
+  Light lights[4];
+  float weight;
+};
+
+==>
+
+ShaderFile(StructDecl(struct,StructName,"{",StructMember(StructTypeName,StructDeclarator(VariableName,ArraySize("[",Number,"]")),";"),StructMember(float,StructDeclarator(VariableName),";"),"}",";"))
+
+# struct name versus expression ambiguity
+
+struct MyStruct {
+  float value;
+};
+
+void fragment() {
+  MyStruct a;
+  MyStruct b = a;
+  a = b;
+  a.value = 1.0;
+  a(1.0);
+}
+
+==>
+
+ShaderFile(StructDecl(struct,StructName,"{",StructMember(float,StructDeclarator(VariableName),";"),"}",";"),FunctionDecl(void,FunctionName,"(",")",Block("{",LocalVariableDeclaration(StructTypeName,VariableDeclarator(VariableName),";"),LocalVariableDeclaration(StructTypeName,VariableDeclarator(VariableName,"=",Identifier),";"),ExpressionStatement(AssignmentExpression(Identifier,AssignOp,Identifier),";"),ExpressionStatement(AssignmentExpression(FieldAccess(Identifier,".",PropertyName),AssignOp,Number),";"),MacroInvocation(CallName,Arguments("(",Number,")")),EmptyStatement(";"),"}")))
+
+# struct with an ALL_CAPS name
+
+struct LIGHT {
+  vec3 dir;
+};
+
+void fragment() {
+  LIGHT l;
+  l.dir = vec3(0.0);
+}
+
+==>
+
+ShaderFile(StructDecl(struct,StructName,"{",StructMember(vec3,StructDeclarator(VariableName),";"),"}",";"),FunctionDecl(void,FunctionName,"(",")",Block("{",LocalVariableDeclaration(StructTypeName(BuiltinVariable),VariableDeclarator(VariableName),";"),ExpressionStatement(AssignmentExpression(FieldAccess(Identifier,".",PropertyName),AssignOp,CallExpression(vec3,Arguments("(",Number,")"))),";"),"}")))

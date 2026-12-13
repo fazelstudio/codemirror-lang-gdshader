@@ -1,0 +1,82 @@
+# hint list split across branches
+
+uniform sampler2D tex :
+	source_color,
+#if defined(TEXTURE_REPEAT)
+	repeat_enable;
+#else
+	repeat_disable;
+#endif
+
+==>
+
+ShaderFile(UniformDecl("uniform","sampler2D","VariableName",":",UniformHint("source_color"),",",PreprocessorDecl(IfDirective("IfKeyword","DirectiveBody")),UniformHint("repeat_enable"),";"),PreprocessorDecl(ElseDirective("ElseKeyword")),BranchRemainder("repeat_disable",";"),PreprocessorDecl(EndifDirective("EndifKeyword")))
+
+# split list with elif
+
+uniform sampler2D tex2 :
+#if defined(A)
+	source_color,
+	repeat_enable;
+#elif defined(B)
+	source_color,
+	repeat_disable;
+#else
+	source_color;
+#endif
+
+==>
+
+ShaderFile(UniformDecl("uniform","sampler2D","VariableName",":",PreprocessorDecl(IfDirective("IfKeyword","DirectiveBody")),UniformHint("source_color"),",",UniformHint("repeat_enable"),";"),PreprocessorDecl(ElifDirective("ElifKeyword","DirectiveBody")),BranchRemainder("source_color",",","repeat_disable",";"),PreprocessorDecl(ElseDirective("ElseKeyword")),BranchRemainder("source_color",";"),PreprocessorDecl(EndifDirective("EndifKeyword")))
+
+# a hint and terminator left by the inactive branch
+
+uniform sampler2D tex : source_color;
+	repeat_disable;
+
+==>
+
+ShaderFile(UniformDecl("uniform","sampler2D","VariableName",":",UniformHint("source_color"),";"),BranchRemainder("repeat_disable",";"))
+
+# initializer split across branches
+
+uniform float gain =
+#if defined(HIGH)
+	1.0
+#else
+	2.0
+#endif
+;
+
+==>
+
+ShaderFile(UniformDecl("uniform","float","VariableName","=",PreprocessorDecl(IfDirective("IfKeyword","DirectiveBody")),SplitExpression(Number,PreprocessorDecl(ElseDirective("ElseKeyword")),Number),PreprocessorDecl(EndifDirective("EndifKeyword")),";"))
+
+# local initializer split across branches
+
+void fragment() {
+	float gain =
+#if defined(HIGH)
+		1.0
+#else
+		2.0
+#endif
+	;
+}
+
+==>
+
+ShaderFile(FunctionDecl(void,FunctionName,"(",")",Block("{",LocalVariableDeclaration(float,VariableDeclarator(VariableName,"=",PreprocessorDecl(IfDirective(IfKeyword,DirectiveBody)),SplitExpression(Number,PreprocessorDecl(ElseDirective(ElseKeyword)),Number)),PreprocessorDecl(EndifDirective(EndifKeyword)),";"),"}")))
+
+# macro invocation generating a function, and one expanding to a statement
+
+#define MAKE_STAGE(name) void name() {}
+MAKE_STAGE(fragment)
+
+void helper() {
+	DO_THING(ALBEDO);
+}
+
+==>
+
+ShaderFile(PreprocessorDecl(DefineDirective("DefineKeyword","MacroName","DirectiveBody")),MacroInvocation(CallName(BuiltinVariable),Arguments("(",Identifier,")")),FunctionDecl("void","FunctionName","(",")",Block("{",MacroInvocation(CallName(BuiltinVariable),Arguments("(",Identifier(BuiltinVariable),")")),EmptyStatement(";"),"}")))

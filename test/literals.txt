@@ -1,0 +1,15 @@
+# engine numeric literal forms
+
+void fragment() {
+	float a = 1e3;
+	float b = 1.5E-3;
+	float c = 2F;
+	float d = 1.;
+	float e = .5;
+	uint f = 0XFFu;
+	uint g = 42U;
+}
+
+==>
+
+ShaderFile(FunctionDecl("void","FunctionName","(",")",Block("{",LocalVariableDeclaration("float",VariableDeclarator("VariableName","=","Number"),";"),LocalVariableDeclaration("float",VariableDeclarator("VariableName","=","Number"),";"),LocalVariableDeclaration("float",VariableDeclarator("VariableName","=","Number"),";"),LocalVariableDeclaration("float",VariableDeclarator("VariableName","=","Number"),";"),LocalVariableDeclaration("float",VariableDeclarator("VariableName","=","Number"),";"),LocalVariableDeclaration("uint",VariableDeclarator("VariableName","=","Number"),";"),LocalVariableDeclaration("uint",VariableDeclarator("VariableName","=","Number"),";"),"}")))
